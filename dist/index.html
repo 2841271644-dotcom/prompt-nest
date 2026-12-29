@@ -9,8 +9,7 @@
 .gate-top{display:flex;align-items:center;gap:12px;margin-bottom:38px}
 .gate-top strong{font-size:20px;letter-spacing:.1em}
 .gate-card .kicker{margin-bottom:14px;color:#64745e}
-.gate-card h1{font-size:clamp(32px,7vw,42px);letter-spacing:-.06em;margin:0 0 10px}
-.gate-copy{font-size:14px;color:var(--muted);line-height:1.7;margin:0 0 26px}
+.gate-card h1{font-size:clamp(32px,7vw,42px);letter-spacing:-.06em;margin:0 0 25px}
 .gate-field{display:grid;gap:8px;font-size:14px;font-weight:650;margin-bottom:16px}
 .gate-password{display:flex;border:1px solid #cbd3c8;border-radius:8px;overflow:hidden;background:#fff}
 .gate-password input{min-width:0;flex:1;border:0;outline:none;padding:14px;background:transparent;color:var(--ink)}
@@ -21,6 +20,7 @@
 .gate-error{min-height:21px;margin:12px 0 0;color:#a03d2d;font-size:13px}
 .gate-foot{border-top:1px solid var(--line);padding-top:17px;margin:25px 0 0;color:#7a8678;font:600 10px/1.4 monospace;letter-spacing:.13em}
 .logout{font-size:13px;padding:7px 10px;white-space:nowrap}
+.export-status{font-size:12px;color:var(--muted);min-width:72px}
 @media(max-width:390px){.gate{padding:16px}.gate-top{margin-bottom:30px}.gate-card{padding:25px}}
 </style></head><body>
 <div id="gate" class="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
@@ -28,7 +28,6 @@
 <div class="gate-top"><span class="logo" aria-hidden="true"><i></i></span><strong>Prompt Nest</strong></div>
 <div class="kicker">PRIVATE COLLECTION</div>
 <h1 id="gateTitle">欢迎回来</h1>
-<p class="gate-copy">这是一个私人收藏空间。请输入访问密码，继续管理你的提示词与素材。</p>
 <form id="gateForm">
 <label class="gate-field" for="gatePassword">访问密码
 <span class="gate-password"><input id="gatePassword" type="password" autocomplete="current-password" placeholder="输入访问密码" required maxlength="128"><button id="togglePassword" type="button">显示</button></span>
@@ -41,7 +40,7 @@
 </div>
 <div id="site-content" hidden>
 <header><div class="wrap"><div class="brand"><span class="logo" aria-hidden="true"><i></i></span><strong>Prompt Nest</strong></div><div class="row"><span class="status"><i></i><span id="account">本浏览器收藏</span></span><button id="logout" class="secondary logout" type="button">退出登录</button></div></div></header>
-<main id="work" class="wrap workspace"><div class="workhead"><div><div class="kicker">PERSONAL COLLECTION</div><h1>我的收藏室</h1><span id="count" class="sub"></span></div><div class="actions"><button class="secondary" id="undo" disabled>撤回上一步</button><button class="primary" id="newItem" disabled>＋ 新建收藏</button></div></div><div class="toolbar"><div id="filters" class="filters"></div><input id="search" class="search" type="search" placeholder="搜索名称、关键词或提示词" aria-label="搜索收藏"></div><div class="cards" id="cards"></div><div id="empty" class="empty" hidden><h3 id="emptyTitle"></h3><p id="emptyText"></p><button class="secondary" id="emptyAction"></button></div><div id="workError" class="message" role="alert"></div></main>
+<main id="work" class="wrap workspace"><div class="workhead"><div><div class="kicker">PERSONAL COLLECTION</div><h1>我的收藏室</h1><span id="count" class="sub"></span></div><div class="actions"><button class="secondary" id="undo" disabled>撤回上一步</button><button class="secondary" id="exportAll" disabled title="将全部提示词项目分别导出为文件夹，内含文本文档和对应图片/视频">↓ 一键导出</button><button class="primary" id="newItem" disabled>＋ 新建收藏</button><span id="exportStatus" class="export-status" role="status" aria-live="polite"></span></div></div><div class="toolbar"><div id="filters" class="filters"></div><input id="search" class="search" type="search" placeholder="搜索名称、关键词或提示词" aria-label="搜索收藏"></div><div class="cards" id="cards"></div><div id="empty" class="empty" hidden><h3 id="emptyTitle"></h3><p id="emptyText"></p><button class="secondary" id="emptyAction"></button></div><div id="workError" class="message" role="alert"></div></main>
 <dialog id="editor"><form id="editForm"><div class="modalhead"><h2 id="editTitle">新建收藏</h2><button type="button" class="close" aria-label="关闭">×</button></div><label class="field">收藏名称<input id="titleInput" required maxlength="120" placeholder="例如：黄金王冠材质研究"></label><label class="field">关键词<input id="tagsInput" placeholder="例如：黄金，王冠，镜面抛光"></label><label class="field">提示词<textarea id="promptInput" placeholder="写下画面描述、材质或镜头提示词…"></textarea></label><label class="field"><span id="fileLabel">添加图片或 MP4（可选，最大 25 MB）</span><input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4"></label><div id="draftMedia"></div><div class="modalfoot"><button class="secondary cancel" type="button">取消</button><button id="save" class="primary">保存收藏</button></div><p class="message" id="editError" role="alert"></p></form></dialog>
 <dialog id="viewer"><div class="detail"><div class="modalhead"><h2 id="detailName"></h2><button class="close" aria-label="关闭">×</button></div><div id="detailMedia"></div><div id="detailTags" class="tags"></div><h3>提示词</h3><p id="detailPrompt" class="fullprompt"></p><div class="modalfoot"><span id="detailDownload" hidden></span><button id="copy" class="secondary">复制提示词</button><button id="detailEdit" class="primary">编辑收藏</button></div></div></dialog><div id="toast" class="toast" role="status" hidden></div>
 </div>
@@ -49,7 +48,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const make=(name,cls,value)=>{const el=document.createElement(name);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el};
-let items=[], type='全部', editId=null, viewed=null, draftUrl='', toastTimer, saving=false;
+let items=[], type='全部', editId=null, viewed=null, draftUrl='', toastTimer, saving=false, exporting=false;
 function notice(message){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,3200)}
 let storageReady;
 function collectionDB() {
@@ -141,16 +140,107 @@ function downloadLink(item, className) {
   link.href = item.file ? fileURL(item.file) : '/api/media/'+encodeURIComponent(item.id);
   return link;
 }
+const ZIP_TEXT = new TextEncoder();
+const ZIP_CRC_TABLE = (()=>{
+  const table=new Uint32Array(256);
+  for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xedb88320^(c>>>1)):(c>>>1);table[n]=c>>>0}
+  return table;
+})();
+function zipCRC32(bytes){let crc=0xffffffff;for(const byte of bytes)crc=ZIP_CRC_TABLE[(crc^byte)&0xff]^(crc>>>8);return (crc^0xffffffff)>>>0}
+function zipConcat(parts){const size=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(size);let offset=0;for(const part of parts){out.set(part,offset);offset+=part.length}return out}
+function zipBytes(value){if(value instanceof Uint8Array)return value;if(value instanceof ArrayBuffer)return new Uint8Array(value);return ZIP_TEXT.encode(String(value??''))}
+function zipDosDate(date=new Date()){
+  const year=Math.max(1980,date.getFullYear());
+  return {time:(date.getHours()<<11)|(date.getMinutes()<<5)|(Math.floor(date.getSeconds()/2)),date:((year-1980)<<9)|((date.getMonth()+1)<<5)|date.getDate()};
+}
+function createZipBlob(entries){
+  if(entries.length>65535)throw Error('收藏文件数量过多，暂不支持一次打包超过 65535 个文件。');
+  const locals=[],centrals=[],stamp=zipDosDate();let offset=0;
+  for(const entry of entries){
+    const name=ZIP_TEXT.encode(entry.name),data=zipBytes(entry.data),crc=zipCRC32(data);
+    if(data.length>0xffffffff||offset+30+name.length+data.length>0xffffffff)throw Error('导出文件总量超过当前 ZIP 格式支持范围（4 GB）。');
+    const local=new Uint8Array(30),lv=new DataView(local.buffer);
+    lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);
+    lv.setUint16(10,stamp.time,true);lv.setUint16(12,stamp.date,true);lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);lv.setUint16(28,0,true);
+    locals.push(local,name,data);
+    const central=new Uint8Array(46),cv=new DataView(central.buffer);
+    cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+    cv.setUint16(12,stamp.time,true);cv.setUint16(14,stamp.date,true);cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);
+    cv.setUint16(28,name.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);
+    centrals.push(central,name);offset+=local.length+name.length+data.length;
+  }
+  const centralSize=centrals.reduce((n,p)=>n+p.length,0);if(centralSize>0xffffffff)throw Error('导出文件清单过大，无法生成 ZIP。');const end=new Uint8Array(22),ev=new DataView(end.buffer);
+  ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);ev.setUint16(20,0,true);
+  return new Blob([...locals,...centrals,end],{type:'application/zip'});
+}
+function exportSafeName(value){return String(value||'未命名').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/\s+/g,' ').replace(/[. ]+$/,'').slice(0,72)||'未命名'}
+function exportExtension(mime,fileName){
+  const byMime={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4'};
+  const fromName=String(fileName||'').match(/\.([a-z0-9]{1,8})$/i);
+  return byMime[String(mime||'').split(';')[0].trim().toLowerCase()]||(fromName?fromName[1].toLowerCase():'bin');
+}
+async function exportAll(){
+  if(exporting)return;
+  if(!items.length){notice('目前没有可导出的收藏');return}
+  exporting=true;$('exportAll').disabled=true;$('exportAll').textContent='正在打包…';$('exportStatus').textContent='准备导出';
+  try{
+    const root='Prompt-Nest-Projects/',entries=[];
+    for(let index=0;index<items.length;index++){
+      const item=items[index];
+      const title=String(item.title||'未命名项目');
+      const folder=root+String(index+1).padStart(4,'0')+'-'+exportSafeName(title)+'/';
+      const keywords=tagList(item.tags);
+      let mime=item.mime||item.file?.type||'',mediaName='';
+      if(item.media||item.file){
+        let bytes,fileName=item.file?.name||'';
+        if(item.file&&typeof item.file.arrayBuffer==='function'){
+          bytes=new Uint8Array(await item.file.arrayBuffer());
+        }else if(existingSession){
+          const response=await fetch('/api/media/'+encodeURIComponent(item.id),{credentials:'same-origin'});
+          if(!response.ok)throw Error('下载素材失败：'+title+'（HTTP '+response.status+'）');
+          if(!mime)mime=response.headers.get('Content-Type')||'';
+          bytes=new Uint8Array(await response.arrayBuffer());
+        }else{
+          throw Error('无法读取收藏“'+title+'”的原始素材，请刷新页面后重试。');
+        }
+        const extension=exportExtension(mime,fileName);
+        mediaName='素材.'+extension;
+        entries.push({name:folder+mediaName,data:bytes});
+      }
+      const text=[
+        '项目名称：'+title,
+        '',
+        '关键词：',
+        keywords.length?keywords.join('、'):'（无）',
+        '',
+        '提示词：',
+        String(item.prompt||'（无）'),
+        '',
+        '关联素材：'+(mediaName||'无'),
+        '最后更新时间：'+(item.modified?new Date(item.modified).toLocaleString():'未知')
+      ].join('\r\n');
+      // UTF-8 BOM helps older Windows text editors display Chinese correctly.
+      entries.push({name:folder+'提示词项目.txt',data:'\uFEFF'+text});
+      $('exportStatus').textContent='正在打包 '+(index+1)+' / '+items.length;
+    }
+    const blob=createZipBlob(entries),url=URL.createObjectURL(blob),link=make('a');
+    const date=new Date().toISOString().slice(0,10);
+    link.href=url;link.download='Prompt-Nest-Projects-'+date+'.zip';document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    $('exportStatus').textContent='已导出 '+items.length+' 个项目文件夹';notice('导出完成：'+items.length+' 个独立项目文件夹');
+  }catch(error){$('exportStatus').textContent='导出失败';notice(error.message||'导出失败，请重试。')}
+  finally{exporting=false;$('exportAll').disabled=!items.length;$('exportAll').textContent='↓ 一键导出'}
+}
 function tagList(str){return String(str||'').split(/[,，、;；\n]+/).map(s=>s.trim()).filter(Boolean)}
 function showTags(dest,str,clickable=false){dest.replaceChildren();for(const word of tagList(str)){const el=make(clickable?'button':'span','tag',word);if(clickable)el.onclick=()=>{$('search').value=word;render()};dest.append(el)}}
 function action(name,fn,cls){const b=make('button',cls,name);b.type='button';b.onclick=fn;return b}
-function render(){const q=$('search').value.trim().toLowerCase();const list=items.filter(i=>(type==='全部'||kind(i)===type)&&[i.title,i.tags,i.prompt].some(v=>String(v||'').toLowerCase().includes(q)));$('count').textContent='共 '+items.length+' 条收藏';$('filters').replaceChildren();for(const f of ['全部','图片','视频','提示词']){const b=action(f,()=>{type=f;render()});b.setAttribute('aria-pressed',type===f);$('filters').append(b)}$('cards').replaceChildren();for(const item of list){const card=make('article','card'),thumb=action('',()=>view(item),'thumb');thumb.setAttribute('aria-label','预览 '+item.title);thumb.append(item.media?media(item):make('span','txt','Aa'),make('span','kind',kind(item)==='视频'?'▶ MP4':kind(item)==='图片'?'IMAGE':'PROMPT'));const body=make('div','cardbody'),tags=make('div','tags'),actions=make('div','cardactions');showTags(tags,item.tags,true);if(item.media)actions.append(downloadLink(item,'card-download'));actions.append(action('编辑 / 重命名',()=>edit(item)),action('删除',()=>remove(item)));body.append(make('h3','',item.title),make('div','snippet',item.prompt||'暂无提示词'),tags,actions);card.append(thumb,body);$('cards').append(card)}$('empty').hidden=!!list.length;const empty=!items.length;$('emptyTitle').textContent=empty?'收藏室还是空的':'没有找到匹配的收藏';$('emptyText').textContent=empty?'把常用提示词和参考素材保存在一起。':'试试其他关键词，或清除筛选。';$('emptyAction').textContent=empty?'新建第一条收藏':'清除筛选';$('emptyAction').onclick=()=>{if(empty)return edit();$('search').value='';type='全部';render()}}
+function render(){const q=$('search').value.trim().toLowerCase();const list=items.filter(i=>(type==='全部'||kind(i)===type)&&[i.title,i.tags,i.prompt].some(v=>String(v||'').toLowerCase().includes(q)));$('count').textContent='共 '+items.length+' 条收藏';$('exportAll').disabled=exporting||!items.length;$('filters').replaceChildren();for(const f of ['全部','图片','视频','提示词']){const b=action(f,()=>{type=f;render()});b.setAttribute('aria-pressed',type===f);$('filters').append(b)}$('cards').replaceChildren();for(const item of list){const card=make('article','card'),thumb=action('',()=>view(item),'thumb');thumb.setAttribute('aria-label','预览 '+item.title);thumb.append(item.media?media(item):make('span','txt','Aa'),make('span','kind',kind(item)==='视频'?'▶ MP4':kind(item)==='图片'?'IMAGE':'PROMPT'));const body=make('div','cardbody'),tags=make('div','tags'),actions=make('div','cardactions');showTags(tags,item.tags,true);if(item.media)actions.append(downloadLink(item,'card-download'));actions.append(action('编辑 / 重命名',()=>edit(item)),action('删除',()=>remove(item)));body.append(make('h3','',item.title),make('div','snippet',item.prompt||'暂无提示词'),tags,actions);card.append(thumb,body);$('cards').append(card)}$('empty').hidden=!!list.length;const empty=!items.length;$('emptyTitle').textContent=empty?'收藏室还是空的':'没有找到匹配的收藏';$('emptyText').textContent=empty?'把常用提示词和参考素材保存在一起。':'试试其他关键词，或清除筛选。';$('emptyAction').textContent=empty?'新建第一条收藏':'清除筛选';$('emptyAction').onclick=()=>{if(empty)return edit();$('search').value='';type='全部';render()}}
 async function refresh(){try{const data=await api('items');const prior=items;items=data.items;for(const row of prior){if(row.file&&mediaUrls.has(row.file)){URL.revokeObjectURL(mediaUrls.get(row.file));mediaUrls.delete(row.file)}}$('undo').disabled=!data.canUndo;$('workError').textContent='';render()}catch(e){$('workError').textContent=e.message}}
 function edit(item){editId=item?.id??null;$('editTitle').textContent=item?'编辑收藏':'新建收藏';$('editForm').reset();$('titleInput').value=item?.title||'';$('tagsInput').value=item?.tags||'';$('promptInput').value=item?.prompt||'';$('fileLabel').textContent=item?.media?'替换素材（可选，最大 25 MB）':'添加图片或 MP4（可选，最大 25 MB）';$('draftMedia').replaceChildren();if(item?.media)$('draftMedia').append(media(item,true));$('editError').textContent='';$('editor').showModal();$('titleInput').focus()}
 $('fileInput').onchange=()=>{if(draftUrl)URL.revokeObjectURL(draftUrl);const f=$('fileInput').files[0];$('draftMedia').replaceChildren();if(f&&f.size>25*1024*1024){$('editError').textContent='单个素材最多 25 MB';$('fileInput').value='';return}$('editError').textContent='';if(f){draftUrl=URL.createObjectURL(f);$('draftMedia').append(media({media:true,mime:f.type,title:f.name},true,draftUrl));if(!$('titleInput').value.trim())$('titleInput').value=f.name.replace(/\.[^.]+$/,'')}};$('editor').onclose=()=>{$('draftMedia').replaceChildren();if(draftUrl)URL.revokeObjectURL(draftUrl);draftUrl=''};
 $('editForm').onsubmit=async e=>{e.preventDefault();if(saving)return;saving=true;$('save').disabled=true;try{const data=new FormData();data.set('title',$('titleInput').value.trim());data.set('prompt',$('promptInput').value);data.set('tags',$('tagsInput').value);if($('fileInput').files[0])data.set('file',$('fileInput').files[0]);await api(editId===null?'items':'items/'+encodeURIComponent(editId),editId===null?'POST':'PUT',data);$('editor').close();await refresh();notice('收藏已保存')}catch(err){$('editError').textContent=err.message}finally{saving=false;$('save').disabled=false}};
 async function remove(item){try{await api('items/'+encodeURIComponent(item.id),'DELETE');await refresh();notice('已删除，可撤回上一步')}catch(e){notice(e.message)}}
-$('undo').onclick=async()=>{$('undo').disabled=true;try{await api('undo','POST');notice('已撤回上一步')}catch(e){notice(e.message)}await refresh()};$('newItem').onclick=()=>edit();$('search').oninput=render;
+$('undo').onclick=async()=>{$('undo').disabled=true;try{await api('undo','POST');notice('已撤回上一步')}catch(e){notice(e.message)}await refresh()};$('newItem').onclick=()=>edit();$('exportAll').onclick=exportAll;$('search').oninput=render;
 function view(item){viewed=item;const download=$('detailDownload');download.replaceChildren();download.hidden=!item.media;if(item.media)download.append(downloadLink(item,'secondary download'));$('detailName').textContent=item.title;$('detailMedia').replaceChildren();if(item.media)$('detailMedia').append(media(item,true));showTags($('detailTags'),item.tags);$('detailPrompt').textContent=item.prompt||'暂无提示词';$('copy').disabled=!item.prompt;$('viewer').showModal()}
 $('viewer').onclose=()=>{$('detailMedia').replaceChildren()};$('detailEdit').onclick=()=>{$('viewer').close();edit(viewed)};$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(viewed.prompt);$('copy').textContent='已复制';setTimeout(()=>$('copy').textContent='复制提示词',1500)}catch{$('detailPrompt').focus();const range=document.createRange();range.selectNodeContents($('detailPrompt'));getSelection().removeAllRanges();getSelection().addRange(range);$('copy').textContent='请复制选中文字';setTimeout(()=>$('copy').textContent='复制提示词',2000)}};
 for(const b of document.querySelectorAll('.close,.cancel'))b.onclick=()=>b.closest('dialog').close();
